@@ -1,24 +1,52 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>933264 黃金戰情面板</title><style>*{box-sizing:border-box}body{background:#0b1117;color:#e8eef2;font:15px system-ui;margin:auto;max-width:1250px;padding:26px}header,section{margin-bottom:20px}h1{font-size:32px}h2{font-size:19px}small,#status{color:#a3b5c3}.cards{display:flex;gap:12px;flex-wrap:wrap}.cards div,section{background:#141e28;border:1px solid #283847;border-radius:10px;padding:16px}.cards div{flex:1;min-width:135px}.cards b{display:block;font-size:23px;margin-top:6px}section{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}td,th{padding:9px;text-align:right;border-bottom:1px solid #29343e}td:first-child,th:first-child{text-align:left}th{color:#abbcc8}.pos{color:#69dbab}.neg{color:#ff9286}select,button{background:#243342;color:white;padding:8px;border:0;border-radius:4px}svg{width:100%;height:120px}a{color:#a2d6ff}</style><header><small>ULTIMA MARKETS DEMO · 933264</small><h1>XAUUSD 黃金戰情面板</h1><p id="status">讀取中…</p></header><form id="login"><input type="text" value="eddie" autocomplete="username" id="user" aria-label="帳號"><input type="password" id="pass" required autocomplete="current-password" placeholder="面板密碼"><button>登入看盤</button></form><div class="cards" id="cards"></div><section><h2>M5 收盤價走勢 <small>最近 120 根，含當前報價棒</small></h2><div id="chart"></div></section><section><h2>策略損益 <small>12/1 起已平倉 · USD · 含費</small></h2><div id="stats"></div></section><section><h2>當前黃金持倉</h2><div id="positions"></div></section><section><h2>逐筆平倉</h2><select id="filter"></select> <button id="more">顯示更多</button><div id="ledger"></div></section><script>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>933264 黃金戰情面板</title><style>*{box-sizing:border-box}body{background:#0b1117;color:#e8eef2;font:15px system-ui;margin:auto;max-width:1250px;padding:26px}header,section{margin-bottom:20px}h1{font-size:32px}h2{font-size:19px}small,#status{color:#a3b5c3}.cards{display:flex;gap:12px;flex-wrap:wrap}.cards div,section{background:#141e28;border:1px solid #283847;border-radius:10px;padding:16px}.cards div{flex:1;min-width:135px}.cards b{display:block;font-size:23px;margin-top:6px}section{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}td,th{padding:9px;text-align:right;border-bottom:1px solid #29343e}td:first-child,th:first-child{text-align:left}th{color:#abbcc8}.pos{color:#69dbab}.neg{color:#ff9286}select,button{background:#243342;color:white;padding:8px;border:0;border-radius:4px}svg{width:100%;height:120px}a{color:#a2d6ff}progress{width:100%;accent-color:#69dbab}#signals article{border-left:3px solid #69dbab;padding-left:14px}details{margin:16px 0;color:#bbcbd6}summary{cursor:pointer}</style><header><small>ULTIMA MARKETS DEMO · 933264</small><h1>XAUUSD 黃金戰情面板</h1><p id="status">讀取中…</p></header><section><h2>進場策略</h2><div id="signals">等待終端資料…</div><small>掛載清單來自 MT5 圖表。11/3 的百分比表示條件就緒程度；順勢剝頭皮顯示 EA 實際評估與成交次數。</small></section><div class="cards" id="cards"></div><section><h2>M5 收盤價走勢 <small>最近 120 根，含當前報價棒</small></h2><div id="chart"></div></section><section><h2>策略損益 <small>12/1 起已平倉 · USD · 含費</small></h2><div id="stats"></div></section><section><h2>當前黃金持倉</h2><div id="positions"></div></section><section><h2>逐筆平倉</h2><select id="filter"></select> <button id="more">顯示更多</button><div id="ledger"></div></section><script>
 let data,limit=40;const el=id=>document.getElementById(id),names={0:'手動／無 Magic',9332641103:'11/3直上',933264451:'M15/M5 盤中越線',933264452:'M15/M5 收盤確認',933264453:'M5 回踩後站回中軸',933264403:'剝頭皮 v3',933264419:'順勢箱體',933264220:'突破'},name=m=>names[m]||('待辨識 · '+m),fmt=n=>Number(n).toFixed(2),amount=n=>'<span class="'+(n>0?'pos':n<0?'neg':'')+'">'+fmt(n)+'</span>',time=t=>new Date(t*1000).toISOString().slice(5,19).replace('T',' '),table=(h,r)=>'<table><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+r.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table>';
-function render(){const d=data;el('status').textContent='資料更新 '+new Date(d.ts*1000).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})+' 台北　｜　報價 '+time(d.quote)+'.'+String((d.quote_ms||0)%1000).padStart(3,'0')+' 券商時間 · 0.2 秒刷新';el('cards').innerHTML=Object.entries({'Bid':d.bid,'Ask':d.ask,'點差':d.ask-d.bid,'帳戶餘額':d.balance,'帳戶淨值':d.equity,'帳戶浮盈虧':d.equity-d.balance}).map(([k,v])=>'<div><small>'+k+'</small><b>'+fmt(v)+'</b></div>').join('');const v=d.bars,lo=Math.min(...v),hi=Math.max(...v);el('chart').innerHTML='<small>'+fmt(lo)+' – '+fmt(hi)+'</small><svg viewBox="0 0 900 120" preserveAspectRatio="none"><polyline fill="none" stroke="#d9b669" stroke-width="2" points="'+v.map((y,i)=>[900*i/(v.length-1),116-112*(y-lo)/(hi-lo||1)].join(',')).join(' ')+'"/></svg>';let g={933264451:[0,0,0,0],933264452:[0,0,0,0]};for(const [,m,,,,n] of d.rows){let a=g[m]||=[0,0,0,0];a[0]++;a[1]+=n>0;a[2]+=Math.max(0,n);a[3]+=Math.min(0,n)}el('stats').innerHTML=table(['策略','平倉筆數','勝率','獲利合計','虧損合計','淨損益'],Object.entries(g).map(([m,a])=>[name(m),a[0],a[0]?(100*a[1]/a[0]).toFixed(1)+'%':'—',amount(a[2]),amount(a[3]),amount(a[2]+a[3])]));el('positions').innerHTML=d.pos.length?table(['票號','策略','方向','手數','入場','SL','TP','浮盈虧'],d.pos.map(([id,m,s,l,e,sl,tp,n])=>[id,name(m),s,l,e,sl,tp,amount(n)])):'目前空倉';let f=el('filter'),sel=f.value;f.innerHTML='<option value="">全部策略</option>'+Object.keys(g).map(m=>'<option value="'+m+'">'+name(m)+'</option>').join('');f.value=sel;el('ledger').innerHTML=table(['平倉（券商時間）','策略','持倉編號','方向','入場價','出場價','淨損益'],d.rows.filter(r=>!sel||r[1]==sel).slice(0,limit).map(([id,m,s,e,x,n,t])=>[time(t),name(m),id,s,e,x,amount(n)]))}
-el('filter').onchange=()=>{limit=40;render()};el('more').onclick=()=>{limit+=80;render()};let auth='',endpoint='',busy=false;
-el('status').textContent='請輸入面板帳號與密碼';
-async function refresh(){
- if(!auth||busy)return;busy=true;
- try{
-  const res=await fetch(endpoint+'/data.json',{headers:{Authorization:auth},cache:'no-store',redirect:'error'});
-  if(res.status===401){auth='';el('login').hidden=false;throw Error('帳號或密碼不符')}
-  if(!res.ok)throw Error('資料入口目前未回應');
-  data=await res.json();render();el('login').hidden=true;
-  if(Date.now()/1000-data.ts>2)el('status').prepend('資料延遲 · ');
- }catch(e){el('status').textContent=e.message+' · 可重新登入更新連線';el('login').hidden=false}
- finally{busy=false}
+function render(){const d=data;
+const stale=Date.now()/1000-d.ts>5;
+const active=(!stale && d.inventory_ok)?d.strategies:null;
+const states=new Map();
+const escape=value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const html=active===null?'等待終端圖表清單':active.length===0?'目前沒有掛載 EA':active.map(item=>{
+ const [state,score,why]=item.signal;
+ item.ids.forEach(id=>states.set(id,state));
+ const params=Object.entries(item.parameters).map(([k,v])=>escape(k)+' = '+escape(v)).join(' · ');
+ return '<article><b>'+escape(item.title)+' · '+escape(item.symbol)+' '+escape(item.period)+'</b><p>'+escape(state)+(score===null?'':'　<strong>'+escape(score)+'%</strong>')+'</p>'+(score===null?'':'<progress max="100" value="'+Number(score)+'"></progress>')+'<p>'+escape(why)+'</p><small>'+escape(item.version||item.expert)+(params?'　'+params:'')+'</small></article>';
+}).join('');
+if(el('signals')._html!==html){el('signals').innerHTML=html;el('signals')._html=html}
+el('status').textContent='資料更新 '+new Date(d.ts*1000).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})+' 台北　｜　報價 '+time(d.quote)+'.'+String((d.quote_ms||0)%1000).padStart(3,'0')+' 券商時間 · 0.2 秒刷新';el('cards').innerHTML=Object.entries({'Bid':d.bid,'Ask':d.ask,'點差':d.ask-d.bid,'帳戶餘額':d.balance,'帳戶淨值':d.equity,'帳戶浮盈虧':d.equity-d.balance}).map(([k,v])=>'<div><small>'+k+'</small><b>'+fmt(v)+'</b></div>').join('');const v=d.bars,lo=Math.min(...v),hi=Math.max(...v);el('chart').innerHTML='<small>'+fmt(lo)+' – '+fmt(hi)+'</small><svg viewBox="0 0 900 120" preserveAspectRatio="none"><polyline fill="none" stroke="#d9b669" stroke-width="2" points="'+v.map((y,i)=>[900*i/(v.length-1),116-112*(y-lo)/(hi-lo||1)].join(',')).join(' ')+'"/></svg>';
+const ids=[...new Set([...states.keys(),...Object.keys(names).map(Number),...d.pos.map(r=>r[1]),...d.rows.map(r=>r[1])])];
+const stats=new Map(ids.map(id=>[id,{closed:0,wins:0,gain:0,loss:0,open:0,floating:0}]));
+for(const [,id,,,,net] of d.rows){
+ const a=stats.get(id);a.closed++;a.wins+=net>0;a.gain+=Math.max(0,net);a.loss+=Math.min(0,net);
 }
-el('login').onsubmit=async e=>{
- e.preventDefault();
+for(const [,id,,,,,,floating] of d.pos){const a=stats.get(id);a.open++;a.floating+=floating}
+const label=id=>name(id)+(states.has(id)?' · '+states.get(id):'');
+const statsHtml=table(['策略（點選看平倉）','持倉','浮盈虧','平倉筆數','勝率','獲利合計','虧損合計','已實現淨損益'],ids.map(id=>{
+ const a=stats.get(id);
+ return ['<button data-strategy="'+id+'">'+label(id)+'</button>',a.open,amount(a.floating),a.closed,a.closed?(100*a.wins/a.closed).toFixed(1)+'%':'—',amount(a.gain),amount(a.loss),amount(a.gain+a.loss)]
+}));
+if(el('stats')._html!==statsHtml){el('stats').innerHTML=statsHtml;el('stats')._html=statsHtml}
+el('positions').innerHTML=d.pos.length?table(['票號','策略','方向','手數','入場','SL','TP','浮盈虧'],d.pos.map(([id,m,s,l,e,sl,tp,n])=>[id,name(m),s,l,e,sl,tp,amount(n)])):'目前空倉';let f=el('filter'),sel=f.value;const options='<option value="">全部策略</option>'+ids.map(id=>'<option value="'+id+'">'+name(id)+'</option>').join('');
+if(f._options!==options){f.innerHTML=options;f.value=sel;f._options=options}
+const trades=d.rows.filter(r=>!sel||String(r[1])===sel);
+el('ledger').innerHTML=trades.length?table(['平倉（券商時間）','策略','持倉編號','方向','入場價','出場價','淨損益'],trades.slice(0,limit).map(([id,m,s,e,x,n,t])=>[time(t),name(m),id,s,e,x,amount(n)])):(sel?name(Number(sel))+' · ':'')+'本期尚無已平倉紀錄';
+el('more').hidden=trades.length<=limit;
+}
+el('stats').onclick=e=>{const button=e.target.closest('button[data-strategy]');if(!button)return;el('filter').value=button.dataset.strategy;limit=40;render();el('filter').scrollIntoView({block:'center'})};
+el('filter').onchange=()=>{limit=40;render()};el('more').onclick=()=>{limit+=80;render()};const token=new URLSearchParams(location.hash.slice(1)).get('view');
+let busy=false,endpoint='',retry=0;
+async function refresh(){
+ if(!token){el('status').textContent='請使用你的專屬看盤連結';return}
+ if(busy||Date.now()<retry)return;
+ busy=true;
  try{
-  const route=await(await fetch('route.json?t='+Date.now(),{cache:'no-store'})).json();
-  if(!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(route.endpoint))throw Error('入口格式異常');
-  endpoint=route.endpoint;auth='Basic '+btoa(el('user').value+':'+el('pass').value);el('pass').value='';await refresh();
- }catch(e){el('status').textContent=e.message}
-};setInterval(refresh,200)</script></html>
+ if(!endpoint){
+ if(location.hostname.endsWith('.trycloudflare.com'))endpoint=location.origin;
+ else {const r=await fetch('route.json?t='+Date.now(),{cache:'no-store'});const route=await r.json();
+ if(!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(route.endpoint))throw Error('入口格式異常');endpoint=route.endpoint}
+ }
+ const r=await fetch(endpoint+'/data.json',{headers:{Authorization:'Bearer '+token},cache:'no-store',redirect:'error'});
+ if(!r.ok)throw Error(r.status===401?'專屬連結無效':'資料連線中斷');
+ data=await r.json();render();if(Date.now()/1000-data.ts>2)el('status').prepend('資料延遲 · ');
+ }catch(e){el('signals')._html=null;el('signals').textContent='連線中斷，策略狀態待確認';el('status').textContent=e.message+' · 正在重連';endpoint='';retry=Date.now()+3000}finally{busy=false}
+}
+refresh();setInterval(refresh,200)</script></html>
