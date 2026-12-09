@@ -1,17 +1,53 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>933264 黃金戰情面板</title><style>*{box-sizing:border-box}body{background:#0b1117;color:#e8eef2;font:15px system-ui;margin:auto;max-width:1250px;padding:26px}header,section{margin-bottom:20px}h1{font-size:32px}h2{font-size:19px}small,#status{color:#a3b5c3}.cards{display:flex;gap:12px;flex-wrap:wrap}.cards div,section{background:#141e28;border:1px solid #283847;border-radius:10px;padding:16px}.cards div{flex:1;min-width:135px}.cards b{display:block;font-size:23px;margin-top:6px}section{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}td,th{padding:9px;text-align:right;border-bottom:1px solid #29343e}td:first-child,th:first-child{text-align:left}th{color:#abbcc8}.pos{color:#69dbab}.neg{color:#ff9286}select,button{background:#243342;color:white;padding:8px;border:0;border-radius:4px}svg{width:100%;height:120px}a{color:#a2d6ff}progress{width:100%;accent-color:#69dbab}#signals article{border-left:3px solid #69dbab;padding-left:14px}details{margin:16px 0;color:#bbcbd6}summary{cursor:pointer}</style><header><small>ULTIMA MARKETS DEMO · 933264</small><h1>XAUUSD 黃金戰情面板</h1><p id="status">讀取中…</p></header><section><h2>進場策略</h2><div id="signals">等待終端資料…</div><small>掛載清單來自 MT5 圖表。百分比依卡片標示的條件更新。12/9 達到箱緣後，仍須通過 EA 下單檢查。</small></section><div class="cards" id="cards"></div><section><h2>M5 收盤價走勢 <small>最近 120 根，含當前報價棒</small></h2><div id="chart"></div></section><section><h2>策略損益 <small>12/1 起已平倉 · USD · 含費</small></h2><div id="stats"></div></section><section><h2>當前黃金持倉</h2><div id="positions"></div></section><section><h2>逐筆平倉</h2><select id="filter"></select> <button id="more">顯示更多</button><div id="ledger"></div></section><script>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>933264 黃金戰情面板</title><style>*{box-sizing:border-box}body{background:#0b1117;color:#e8eef2;font:15px system-ui;margin:auto;max-width:1250px;padding:26px}header,section{margin-bottom:20px}h1{font-size:32px}h2{font-size:19px}small,#status{color:#a3b5c3}.cards{display:flex;gap:12px;flex-wrap:wrap}.cards div,section{background:#141e28;border:1px solid #283847;border-radius:10px;padding:16px}.cards div{flex:1;min-width:135px}.cards b{display:block;font-size:23px;margin-top:6px}section{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}td,th{padding:9px;text-align:right;border-bottom:1px solid #29343e}td:first-child,th:first-child{text-align:left}th{color:#abbcc8}.pos{color:#69dbab}.neg{color:#ff9286}select,button{background:#243342;color:white;padding:8px;border:0;border-radius:4px}svg{width:100%;height:120px}a{color:#a2d6ff}progress{width:100%;accent-color:#69dbab}#signals article{border-left:3px solid #69dbab;padding-left:14px}details{margin:16px 0;color:#bbcbd6}summary{cursor:pointer}#signals article+article{margin-top:20px}#signals ul{padding-left:1.25em;margin:8px 0}#signals li{margin:.35em 0;line-height:1.45}#signals details{margin:10px 0}#signals .version{display:block;margin-top:10px}#signals progress[hidden]{display:none}</style><header><small>ULTIMA MARKETS DEMO · 933264</small><h1>XAUUSD 黃金戰情面板</h1><p id="status">讀取中…</p></header><section><h2>進場策略</h2><div id="signals">等待終端資料…</div><small>價格差皆為每盎司美元。</small></section><div class="cards" id="cards"></div><section><h2>M5 收盤價走勢 <small>最近 120 根，含當前報價棒</small></h2><div id="chart"></div></section><section><h2>策略損益 <small>12/1 起已平倉 · USD · 含費</small></h2><div id="stats"></div></section><section><h2>當前黃金持倉</h2><div id="positions"></div></section><section><h2>逐筆平倉</h2><select id="filter"></select> <button id="more">顯示更多</button><div id="ledger"></div></section><script>
 let data,limit=40;const el=id=>document.getElementById(id),names={0:'手動／無 Magic',9332641103:'11/3直上',933264451:'M15/M5 盤中越線',933264452:'M15/M5 收盤確認',933264453:'M5 回踩後站回中軸',933264454:'M5 反向破位回測',933264455:'M1 順勢短打',933264403:'剝頭皮 v3',933264419:'順勢箱體',933264220:'突破'},name=m=>names[m]||('待辨識 · '+m),fmt=n=>Number(n).toFixed(2),amount=n=>'<span class="'+(n>0?'pos':n<0?'neg':'')+'">'+fmt(n)+'</span>',time=t=>new Date(t*1000).toISOString().slice(5,19).replace('T',' '),table=(h,r)=>'<table><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+r.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table>';
 function render(){const d=data;
 const stale=Date.now()/1000-d.ts>5;
 const active=(!stale && d.inventory_ok)?d.strategies:null;
 const states=new Map();
 const escape=value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-const html=active===null?'等待終端圖表清單':active.length===0?'目前沒有掛載 EA':active.map(item=>{
+const panel=el('signals');
+const specs={
+ FlexMild:['方向門檻','斜率絕對值超過這個值才選邊。'],FlexStrong:['強趨勢門檻','超過門檻才用完整風險額度。'],
+ FlexReduced:['溫和趨勢倍率','單筆風險按這個比例縮小。'],FlexWick:['影線比例','回踩可用長影線確認轉折。'],
+ BaseRiskPercent:['單筆基準風險（%）','用來計算可下手數。'],FlexPoolPercent:['共用風險上限（%）','合計全帳戶的止損風險。'],
+ FlexFeePerLot:['估計每手費用（美元）','計入預估風險與保本價。'],EnableDemoEntries:['新單開關','開啟才會評估進場。'],
+ Lots:['每筆手數','固定下單量。'],TargetDistance:['止盈價距（美元）','從入場價往獲利方向計算。'],
+ StopDistance:['止損價距（美元）','從入場價往虧損方向計算。'],EntrySpacing:['同向間距（美元）','與最近同向持倉至少相隔這個價差。'],
+ MaxSpread:['點差上限（美元）','買賣價差超過上限就等。'],SMAPeriod:['均線根數','日線和 4 小時各用這個長度判方向。'],
+ MaxPositions:['最多持倉（筆）','達上限就等空出名額。'],MaxHoldHours:['最長持有（小時）','到期後在可交易時段嘗試平倉。'],
+ PoolPercent:['共用風險上限（%）','限制全帳戶合計預估止損。'],EstimatedFeePerLot:['估計每手費用（美元）','加入下單前的風險試算。']
+};
+const bullets=rows=>rows.map(([k,v])=>'<li><b>'+escape(k)+'</b>　'+escape(v)+'</li>').join('');
+const put=(node,html)=>{if(node._html!==html){node.innerHTML=html;node._html=html}};
+const layout=active?.map(i=>[i.expert,i.symbol,i.period]);
+const signature=JSON.stringify(layout??null);
+if(panel._layout!==signature || !active?.length || !panel.querySelector('article')){
+ panel._layout=signature;panel.replaceChildren();
+ if(!active?.length)panel.textContent=active===null?'等待終端圖表清單':'目前沒有掛載 EA';
+ for(const item of active||[]){
+  const a=document.createElement('article');
+  a.innerHTML='<b class="strategy-title"></b><p class="strategy-state"></p><progress max="100"></progress><ul class="short-lines"></ul><details><summary>次數與參數說明</summary><ul class="count-lines"></ul><small class="version"></small><ul class="param-lines"></ul></details>';
+  panel.append(a);
+ }
+}
+(active||[]).forEach((item,i)=>{
  const [state,score,why]=item.signal;
  item.ids.forEach(id=>states.set(id,state));
- const params=Object.entries(item.parameters).map(([k,v])=>escape(k)+' = '+escape(v)).join(' · ');
- return '<article><b>'+escape(item.title)+' · '+escape(item.symbol)+' '+escape(item.period)+'</b><p>'+escape(state)+(score===null?'':'　<strong>'+escape(score)+'%</strong>')+'</p>'+(score===null?'':'<progress max="100" value="'+Number(score)+'"></progress>')+'<p>'+escape(why)+'</p><small>'+escape(item.version||item.expert)+(params?'　'+params:'')+'</small></article>';
-}).join('');
-if(el('signals')._html!==html){el('signals').innerHTML=html;el('signals')._html=html}
+ const a=panel.children[i];
+ a.querySelector('.strategy-title').textContent=item.title+' · '+item.symbol+' '+item.period;
+ a.querySelector('.strategy-state').textContent=state+(score==null?'':'　'+score.toFixed(1)+'%');
+ const bar=a.querySelector('progress');bar.hidden=score==null;if(score!=null)bar.value=score;
+ const lines=item.lines||[['目前狀態',why]];
+ put(a.querySelector('.short-lines'),bullets(lines));
+ const counts=[...(item.counts||[])];
+ if(item.expert==='Nov03Direct' && score!=null)counts.unshift(['進度百分比',state.includes('D1/H4')?'按現價與 4 小時翻向價的距離估算，收盤才確認方向。':'表示方向、點差、間距與風險走到哪一關。']);
+ if(item.expert==='CrossPair' && score!=null)counts.unshift(['進度百分比',state.includes('本棒時間')?'這根 M5 已走過的時間比例。':state.includes('方向門檻')?'目前斜率絕對值占方向門檻的比例。':'現價從箱體另一側走向順勢箱緣的比例。']);
+ put(a.querySelector('.count-lines'),bullets(counts));
+ a.querySelector('.version').textContent=item.version||item.expert;
+ put(a.querySelector('.param-lines'),bullets(Object.entries(item.parameters).map(([key,value])=>{
+  const [label,explain]=specs[key]||[key,''];return [label,String(value==='true'?'開啟':value==='false'?'關閉':value)+'　'+explain];
+ })));
+});
 el('status').textContent='資料更新 '+new Date(d.ts*1000).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})+' 台北　｜　報價 '+time(d.quote)+'.'+String((d.quote_ms||0)%1000).padStart(3,'0')+' 券商時間 · 0.2 秒刷新';el('cards').innerHTML=Object.entries({'Bid':d.bid,'Ask':d.ask,'點差':d.ask-d.bid,'帳戶餘額':d.balance,'帳戶淨值':d.equity,'帳戶浮盈虧':d.equity-d.balance}).map(([k,v])=>'<div><small>'+k+'</small><b>'+fmt(v)+'</b></div>').join('');const v=d.bars,lo=Math.min(...v),hi=Math.max(...v);el('chart').innerHTML='<small>'+fmt(lo)+' – '+fmt(hi)+'</small><svg viewBox="0 0 900 120" preserveAspectRatio="none"><polyline fill="none" stroke="#d9b669" stroke-width="2" points="'+v.map((y,i)=>[900*i/(v.length-1),116-112*(y-lo)/(hi-lo||1)].join(',')).join(' ')+'"/></svg>';
 const ids=[...new Set([...states.keys(),...Object.keys(names).map(Number),...d.pos.map(r=>r[1]),...d.rows.map(r=>r[1])])];
 const stats=new Map(ids.map(id=>[id,{closed:0,wins:0,gain:0,loss:0,open:0,floating:0}]));
